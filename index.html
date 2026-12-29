@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baixa Rápida — Teeva</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --border: #2b313d;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ok: #16a34a;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 540px; margin: 0 auto; }
+    h1 { font-size: 1.25rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    label:first-child { margin-top: 0; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f1115; color: var(--text);
+      font-size: 0.95rem;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: #222733; border: 1px solid var(--border); color: var(--text);
+      padding: 6px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+    }
+    .chip:active { background: var(--accent); border-color: var(--accent); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .preview {
+      margin-top: 10px; width: 100%; max-height: 220px; object-fit: cover;
+      border-radius: 8px; display: none; border: 1px solid var(--border);
+    }
+    button.primary {
+      width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 10px;
+      background: var(--accent); color: #fff; font-weight: 600; font-size: 1rem; cursor: pointer;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #222733; color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    }
+    .msg { margin-top: 10px; font-size: 0.88rem; min-height: 20px; }
+    .item {
+      border-top: 1px solid var(--border); padding: 10px 0; font-size: 0.88rem;
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+    .item:first-child { border-top: 0; padding-top: 0; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #2a2414; color: #fbbf24; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Baixa Rápida — Teeva</h1>
+    <div class="sub">Foto + modelo em segundos para dar baixa no Olist.</div>
+
+    <form id="formBaixa" class="card">
+      <label for="responsavel">Quem retirou</label>
+      <input id="responsavel" required placeholder="Ex.: Lucas" />
+
+      <label for="modelo">Modelo / Produto</label>
+      <input id="modelo" required placeholder="Ex.: Apoio Croco 18 Pro Max" />
+      <div class="chips">
+        <button type="button" class="chip" data-val="Apoio Croco 18 Pro Max">Apoio Croco 18 Pro Max</button>
+        <button type="button" class="chip" data-val="Apoio Croco - iPhone 11 - Branco">Apoio Croco iPhone 11</button>
+        <button type="button" class="chip" data-val="15/16 Croco Preto">15/16 Croco Preto</button>
+        <button type="button" class="chip" data-val="Apoio Chaveiro Branco">Apoio Chaveiro Branco</button>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="sku">SKU (opcional)</label>
+          <input id="sku" placeholder="Ex.: APOIOCROCO-BRANCO-11" />
+        </div>
+        <div>
+          <label for="quantidade">Quantidade</label>
+          <input id="quantidade" type="number" min="1" value="1" required />
+        </div>
+      </div>
+
+      <label for="motivo">Motivo</label>
+      <select id="motivo">
+        <option value="Personalização errada">Personalização errada</option>
+        <option value="Defeito de fábrica">Defeito de fábrica</option>
+        <option value="Troca/Garantia">Troca/Garantia</option>
+        <option value="Uso interno">Uso interno</option>
+      </select>
+
+      <label for="foto">Foto do defeito / peça</label>
+      <input id="foto" type="file" accept="image/*" capture="environment" />
+      <img id="preview" class="preview" alt="Pré-visualização" />
+
+      <label for="obs">Observações (opcional)</label>
+      <textarea id="obs" rows="2" placeholder="Ex.: gravação torta, trocou na bancada"></textarea>
+
+      <button type="submit" class="primary">Registrar baixa</button>
+      <div id="msg" class="msg"></div>
+    </form>
+
+    <div class="card">
+      <div class="toolbar">
+        <strong>Registros neste aparelho</strong>
+        <button type="button" class="secondary" id="btnCsv">Exportar CSV</button>
+      </div>
+      <div id="lista"></div>
+    </div>
+  </div>
+
+  <script>
+    // Cole aqui a URL /exec do seu Google Apps Script quando quiser enviar direto à planilha:
+    const SCRIPT_URL = '';
+    const STORAGE_KEY = 'teeva_baixas_v1';
+
+    const form = document.getElementById('formBaixa');
+    const fotoInput = document.getElementById('foto');
+    const preview = document.getElementById('preview');
+    const listaEl = document.getElementById('lista');
+    const msgEl = document.getElementById('msg');
+    let fotoBase64 = '';
+
+    document.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('modelo').value = btn.dataset.val;
+      });
+    });
+
+    fotoInput.addEventListener('change', () => {
+      const file = fotoInput.files[0];
+      if (!file) { fotoBase64 = ''; preview.style.display = 'none'; return; }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 1000;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          fotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          preview.src = fotoBase64;
+          preview.style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function lerRegistros() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function renderLista() {
+      const itens = lerRegistros();
+      if (!itens.length) {
+        listaEl.innerHTML = '<div class="sub" style="margin:0">Nenhum registro ainda.</div>';
+        return;
+      }
+      listaEl.innerHTML = itens.slice().reverse().map((r) => `
+        <div class="item">
+          <div>
+            <strong>${r.modelo}</strong> (${r.quantidade}x)<br/>
+            <span class="sub">${r.responsavel} · ${r.motivo} · ${r.dataHora}</span>
+          </div>
+          <span class="badge">Pendente</span>
+        </div>
+      `).join('');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const registro = {
+        dataHora: new Date().toLocaleString('pt-BR'),
+        responsavel: document.getElementById('responsavel').value.trim(),
+        modelo: document.getElementById('modelo').value.trim(),
+        sku: document.getElementById('sku').value.trim(),
+        quantidade: Number(document.getElementById('quantidade').value || 1),
+        motivo: document.getElementById('motivo').value,
+        observacoes: document.getElementById('obs').value.trim(),
+        fotoBase64
+      };
+
+      const atuais = lerRegistros();
+      atuais.push(registro);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(atuais));
+      renderLista();
+
+      if (SCRIPT_URL) {
+        msgEl.textContent = 'Enviando para a planilha...';
+        try {
+          await fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(registro)
+          });
+          msgEl.textContent = 'Salvo no aparelho e enviado para a planilha.';
+        } catch {
+          msgEl.textContent = 'Salvo no aparelho (falha ao enviar à planilha).';
+        }
+      } else {
+        msgEl.textContent = 'Salvo no aparelho. Configure SCRIPT_URL para enviar à planilha.';
+      }
+
+      form.reset();
+      document.getElementById('quantidade').value = 1;
+      document.getElementById('responsavel').value = registro.responsavel;
+      fotoBase64 = '';
+      preview.style.display = 'none';
+    });
+
+    document.getElementById('btnCsv').addEventListener('click', () => {
+      const itens = lerRegistros();
+      if (!itens.length) return;
+      const cols = ['dataHora', 'responsavel', 'modelo', 'sku', 'quantidade', 'motivo', 'observacoes'];
+      const linhas = [
+        cols.join(';'),
+        ...itens.map((r) => cols.map((c) => `"${String(r[c] || '').replace(/"/g, '""')}"`).join(';'))
+      ];
+      const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'baixas_teeva.csv';
+      a.click();
+    });
+
+    renderLista();
+  </script>
+</body>
+</html>
