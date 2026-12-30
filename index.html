@@ -13,8 +13,6 @@
       --muted: #9ca3af;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
-      --ok: #16a34a;
-      --warn: #d97706;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
@@ -120,8 +118,7 @@
   </div>
 
   <script>
-    // Cole aqui a URL /exec do seu Google Apps Script quando quiser enviar direto à planilha:
-    const SCRIPT_URL = '';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwI55upyX5p4khakJzvc4x3MWwrxWtJBA5C4q_a7TmPJWcFfmRbUgjbQHZTQJsV0u_1/exec';
     const STORAGE_KEY = 'teeva_baixas_v1';
 
     const form = document.getElementById('formBaixa');
@@ -199,46 +196,9 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(atuais));
       renderLista();
 
-      if (SCRIPT_URL) {
+      if (SCRIPT_URL && SCRIPT_URL.startsWith('http')) {
         msgEl.textContent = 'Enviando para a planilha...';
         try {
           await fetch(SCRIPT_URL, {
             method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(registro)
-          });
-          msgEl.textContent = 'Salvo no aparelho e enviado para a planilha.';
-        } catch {
-          msgEl.textContent = 'Salvo no aparelho (falha ao enviar à planilha).';
-        }
-      } else {
-        msgEl.textContent = 'Salvo no aparelho. Configure SCRIPT_URL para enviar à planilha.';
-      }
-
-      form.reset();
-      document.getElementById('quantidade').value = 1;
-      document.getElementById('responsavel').value = registro.responsavel;
-      fotoBase64 = '';
-      preview.style.display = 'none';
-    });
-
-    document.getElementById('btnCsv').addEventListener('click', () => {
-      const itens = lerRegistros();
-      if (!itens.length) return;
-      const cols = ['dataHora', 'responsavel', 'modelo', 'sku', 'quantidade', 'motivo', 'observacoes'];
-      const linhas = [
-        cols.join(';'),
-        ...itens.map((r) => cols.map((c) => `"${String(r[c] || '').replace(/"/g, '""')}"`).join(';'))
-      ];
-      const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'baixas_teeva.csv';
-      a.click();
-    });
-
-    renderLista();
-  </script>
-</body>
-</html>
+            mode:
