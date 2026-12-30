@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Baixa Rápida — Teeva</title>
+  <title>Baixa Rápida com SKU — Teeva</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -13,29 +13,38 @@
       --muted: #9ca3af;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
+      --ok: #34d399;
+      --warn: #fbbf24;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 540px; margin: 0 auto; }
+    .wrap { max-width: 580px; margin: 0 auto; }
     h1 { font-size: 1.25rem; margin: 0 0 4px; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 14px; }
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; padding: 14px; margin-bottom: 14px;
     }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 4px; }
     label:first-child { margin-top: 0; }
     input, select, textarea {
       width: 100%; padding: 10px 12px; border-radius: 8px;
       border: 1px solid var(--border); background: #0f1115; color: var(--text);
       font-size: 0.95rem;
     }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip {
-      background: #222733; border: 1px solid var(--border); color: var(--text);
-      padding: 6px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+    .suggestions {
+      margin-top: 6px; border: 1px solid var(--border); border-radius: 10px;
+      background: #12151c; max-height: 240px; overflow-y: auto; display: none;
     }
-    .chip:active { background: var(--accent); border-color: var(--accent); }
+    .sug-item {
+      padding: 10px 12px; border-top: 1px solid #222733; cursor: pointer;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .sug-item:first-child { border-top: 0; }
+    .sug-item:hover { background: #1e2433; }
+    .sug-title { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+    .sug-meta { font-size: 0.78rem; color: var(--muted); }
+    .sku-pill { color: var(--ok); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .preview {
       margin-top: 10px; width: 100%; max-height: 220px; object-fit: cover;
@@ -48,54 +57,63 @@
     button.primary:hover { background: var(--accent-hover); }
     button.secondary {
       background: #222733; color: var(--text); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+      padding: 7px 11px; border-radius: 8px; cursor: pointer; font-size: 0.82rem;
     }
+    .status-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
     .msg { margin-top: 10px; font-size: 0.88rem; min-height: 20px; }
     .item {
       border-top: 1px solid var(--border); padding: 10px 0; font-size: 0.88rem;
       display: flex; justify-content: space-between; gap: 8px;
     }
     .item:first-child { border-top: 0; padding-top: 0; }
-    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #2a2414; color: #fbbf24; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #2a2414; color: var(--warn); height: fit-content; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>Baixa Rápida — Teeva</h1>
-    <div class="sub">Foto + modelo em segundos para dar baixa no Olist.</div>
+    <div class="sub">Digite parte do produto ou cor para escolher o SKU automático.</div>
+
+    <div class="status-bar">
+      <span id="baseStatus">Carregando base de SKUs...</span>
+      <button type="button" class="secondary" id="btnSyncSkus">Atualizar SKUs</button>
+    </div>
 
     <form id="formBaixa" class="card">
       <label for="responsavel">Quem retirou</label>
       <input id="responsavel" required placeholder="Ex.: Lucas" />
 
-      <label for="modelo">Modelo / Produto</label>
-      <input id="modelo" required placeholder="Ex.: Apoio Croco 18 Pro Max" />
-      <div class="chips">
-        <button type="button" class="chip" data-val="Apoio Croco 18 Pro Max">Apoio Croco 18 Pro Max</button>
-        <button type="button" class="chip" data-val="Apoio Croco - iPhone 11 - Branco">Apoio Croco iPhone 11</button>
-        <button type="button" class="chip" data-val="15/16 Croco Preto">15/16 Croco Preto</button>
-        <button type="button" class="chip" data-val="Apoio Chaveiro Branco">Apoio Chaveiro Branco</button>
+      <label for="buscaProduto">Buscar / Modelo do produto</label>
+      <input id="buscaProduto" required autocomplete="off" placeholder="Ex.: card croco ou apoio croco verde 18 pro max" />
+      <div id="suggestions" class="suggestions"></div>
+
+      <div class="row">
+        <div>
+          <label for="cor">Cor</label>
+          <input id="cor" placeholder="Preenchido ao escolher ou digite" />
+        </div>
+        <div>
+          <label for="sku">SKU</label>
+          <input id="sku" placeholder="Automático ao escolher" />
+        </div>
       </div>
 
       <div class="row">
         <div>
-          <label for="sku">SKU (opcional)</label>
-          <input id="sku" placeholder="Ex.: APOIOCROCO-BRANCO-11" />
-        </div>
-        <div>
           <label for="quantidade">Quantidade</label>
           <input id="quantidade" type="number" min="1" value="1" required />
         </div>
+        <div>
+          <label for="motivo">Motivo</label>
+          <select id="motivo">
+            <option value="Personalização errada">Personalização errada</option>
+            <option value="Defeito de fábrica">Defeito de fábrica</option>
+            <option value="Troca/Garantia">Troca/Garantia</option>
+            <option value="Uso interno">Uso interno</option>
+          </select>
+        </div>
       </div>
-
-      <label for="motivo">Motivo</label>
-      <select id="motivo">
-        <option value="Personalização errada">Personalização errada</option>
-        <option value="Defeito de fábrica">Defeito de fábrica</option>
-        <option value="Troca/Garantia">Troca/Garantia</option>
-        <option value="Uso interno">Uso interno</option>
-      </select>
 
       <label for="foto">Foto do defeito / peça</label>
       <input id="foto" type="file" accept="image/*" capture="environment" />
@@ -118,20 +136,121 @@
   </div>
 
   <script>
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwI55upyX5p4khakJzvc4x3MWwrxWtJBA5C4q_a7TmPJWcFfmRbUgjbQHZTQJsV0u_1/exec';
-    const STORAGE_KEY = 'teeva_baixas_v1';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIzflbdUpzwximAueJWXK1MJu-744p6f_fcDWyXo7qeic_CqhoEZiQaIQV1-aV4WU/exec';
+    const STORAGE_KEY = 'teeva_baixas_v2';
+    const SKU_CACHE_KEY = 'teeva_skus_cache_v1';
+
+    let catalogoSkus = [];
+    let fotoBase64 = '';
 
     const form = document.getElementById('formBaixa');
+    const buscaInput = document.getElementById('buscaProduto');
+    const sugEl = document.getElementById('suggestions');
+    const corInput = document.getElementById('cor');
+    const skuInput = document.getElementById('sku');
+    const baseStatus = document.getElementById('baseStatus');
     const fotoInput = document.getElementById('foto');
     const preview = document.getElementById('preview');
     const listaEl = document.getElementById('lista');
     const msgEl = document.getElementById('msg');
-    let fotoBase64 = '';
 
-    document.querySelectorAll('.chip').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.getElementById('modelo').value = btn.dataset.val;
+    function normalizar(txt) {
+      return String(txt || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    async function carregarSkus(forcar = false) {
+      if (!forcar) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(SKU_CACHE_KEY) || 'null');
+          if (cached && Array.isArray(cached.itens) && cached.itens.length) {
+            catalogoSkus = cached.itens;
+            baseStatus.textContent = `Base de SKUs: ${catalogoSkus.length} itens (cache)`;
+          }
+        } catch {}
+      }
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?acao=skus`);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.skus)) {
+          catalogoSkus = data.skus;
+          localStorage.setItem(SKU_CACHE_KEY, JSON.stringify({ ts: Date.now(), itens: catalogoSkus }));
+          baseStatus.textContent = `Base de SKUs: ${catalogoSkus.length} itens online`;
+        } else if (!catalogoSkus.length) {
+          baseStatus.textContent = 'Base de SKUs indisponível (SKU será resolvido no envio)';
+        }
+      } catch {
+        if (!catalogoSkus.length) {
+          baseStatus.textContent = 'Offline: SKU será resolvido no envio';
+        }
+      }
+    }
+
+    function filtrarSkus(termo) {
+      const tokens = normalizar(termo).split(' ').filter(Boolean);
+      if (!tokens.length || !catalogoSkus.length) return [];
+
+      return catalogoSkus
+        .map((item) => {
+          const alvo = normalizar(`${item.modelo} ${item.cor} ${item.sku}`);
+          let score = 0;
+          for (const t of tokens) {
+            if (alvo.includes(t)) score++;
+          }
+          return { item, score };
+        })
+        .filter((x) => x.score === tokens.length)
+        .sort((a, b) => a.item.modelo.localeCompare(b.item.modelo))
+        .slice(0, 25)
+        .map((x) => x.item);
+    }
+
+    function renderSugestoes() {
+      const matches = filtrarSkus(buscaInput.value);
+      if (!matches.length) {
+        sugEl.style.display = 'none';
+        sugEl.innerHTML = '';
+        return;
+      }
+      sugEl.innerHTML = matches.map((m, idx) => `
+        <div class="sug-item" data-idx="${idx}">
+          <span class="sug-title">${m.modelo}</span>
+          <span class="sug-meta">Cor: ${m.cor || '—'} · <span class="sku-pill">${m.sku}</span></span>
+        </div>
+      `).join('');
+      sugEl.style.display = 'block';
+
+      sugEl.querySelectorAll('.sug-item').forEach((el) => {
+        el.addEventListener('click', () => {
+          const chosen = matches[Number(el.dataset.idx)];
+          if (!chosen) return;
+          buscaInput.value = chosen.modelo;
+          corInput.value = chosen.cor || '';
+          skuInput.value = chosen.sku || '';
+          sugEl.style.display = 'none';
+        });
       });
+    }
+
+    buscaInput.addEventListener('input', () => {
+      skuInput.value = '';
+      renderSugestoes();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!sugEl.contains(e.target) && e.target !== buscaInput) {
+        sugEl.style.display = 'none';
+      }
+    });
+
+    document.getElementById('btnSyncSkus').addEventListener('click', () => {
+      baseStatus.textContent = 'Sincronizando SKUs...';
+      carregarSkus(true);
     });
 
     fotoInput.addEventListener('change', () => {
@@ -171,7 +290,7 @@
         <div class="item">
           <div>
             <strong>${r.modelo}</strong> (${r.quantidade}x)<br/>
-            <span class="sub">${r.responsavel} · ${r.motivo} · ${r.dataHora}</span>
+            <span class="sub">${r.responsavel} · ${r.cor || '—'} · <span class="sku-pill">${r.sku || 'auto'}</span> · ${r.dataHora}</span>
           </div>
           <span class="badge">Pendente</span>
         </div>
@@ -183,8 +302,9 @@
       const registro = {
         dataHora: new Date().toLocaleString('pt-BR'),
         responsavel: document.getElementById('responsavel').value.trim(),
-        modelo: document.getElementById('modelo').value.trim(),
-        sku: document.getElementById('sku').value.trim(),
+        modelo: buscaInput.value.trim(),
+        cor: corInput.value.trim(),
+        sku: skuInput.value.trim(),
         quantidade: Number(document.getElementById('quantidade').value || 1),
         motivo: document.getElementById('motivo').value,
         observacoes: document.getElementById('obs').value.trim(),
@@ -196,9 +316,44 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(atuais));
       renderLista();
 
-      if (SCRIPT_URL && SCRIPT_URL.startsWith('http')) {
-        msgEl.textContent = 'Enviando para a planilha...';
-        try {
-          await fetch(SCRIPT_URL, {
-            method: 'POST',
-            mode:
+      msgEl.textContent = 'Enviando para a planilha...';
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(registro)
+        });
+        msgEl.textContent = 'Salvo no aparelho e enviado para a planilha.';
+      } catch {
+        msgEl.textContent = 'Salvo no aparelho (falha ao enviar à planilha).';
+      }
+
+      const ultimoResponsavel = registro.responsavel;
+      form.reset();
+      document.getElementById('quantidade').value = 1;
+      document.getElementById('responsavel').value = ultimoResponsavel;
+      fotoBase64 = '';
+      preview.style.display = 'none';
+    });
+
+    document.getElementById('btnCsv').addEventListener('click', () => {
+      const itens = lerRegistros();
+      if (!itens.length) return;
+      const cols = ['dataHora', 'responsavel', 'modelo', 'cor', 'sku', 'quantidade', 'motivo', 'observacoes'];
+      const linhas = [
+        cols.join(';'),
+        ...itens.map((r) => cols.map((c) => `"${String(r[c] || '').replace(/"/g, '""')}"`).join(';'))
+      ];
+      const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'baixas_teeva.csv';
+      a.click();
+    });
+
+    renderLista();
+    carregarSkus(false);
+  </script>
+</body>
+</html>
